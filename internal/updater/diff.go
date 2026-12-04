@@ -105,41 +105,13 @@ type hunk struct {
 // groupHunks slices the op list into hunks carrying context lines either side
 // of each run of changes, collapsing the unchanged stretches between them.
 func groupHunks(ops []op, context int) []hunk {
-	changed := make([]bool, len(ops))
-	any := false
-	for i, o := range ops {
-		if o.kind != " " {
-			changed[i] = true
-			any = true
-		}
-	}
-	if !any {
-		return nil
-	}
-
-	// keep[i] marks an op that falls within `context` of a change.
-	keep := make([]bool, len(ops))
-	for i, c := range changed {
-		if !c {
-			continue
-		}
-		for j := max(0, i-context); j <= min(len(ops)-1, i+context); j++ {
-			keep[j] = true
-		}
-	}
-
+	keep := markHunkContext(ops, context)
 	var hunks []hunk
 	aLine, bLine := 0, 0
 	for i := 0; i < len(ops); {
 		if !keep[i] {
-			switch ops[i].kind {
-			case " ":
-				aLine, bLine = aLine+1, bLine+1
-			case "-":
-				aLine++
-			case "+":
-				bLine++
-			}
+			a, b := lineCounts(ops[i].kind)
+			aLine, bLine = aLine+a, bLine+b
 			i++
 			continue
 		}
@@ -147,19 +119,37 @@ func groupHunks(ops []op, context int) []hunk {
 		h := hunk{aStart: aLine, bStart: bLine}
 		for ; i < len(ops) && keep[i]; i++ {
 			h.ops = append(h.ops, ops[i])
-			switch ops[i].kind {
-			case " ":
-				h.aLines, h.bLines = h.aLines+1, h.bLines+1
-				aLine, bLine = aLine+1, bLine+1
-			case "-":
-				h.aLines++
-				aLine++
-			case "+":
-				h.bLines++
-				bLine++
-			}
+			a, b := lineCounts(ops[i].kind)
+			h.aLines, h.bLines = h.aLines+a, h.bLines+b
 		}
+		aLine, bLine = aLine+h.aLines, bLine+h.bLines
 		hunks = append(hunks, h)
 	}
 	return hunks
+}
+
+func markHunkContext(ops []op, context int) []bool {
+	keep := make([]bool, len(ops))
+	for i, op := range ops {
+		if op.kind == " " {
+			continue
+		}
+		for j := max(0, i-context); j <= min(len(ops)-1, i+context); j++ {
+			keep[j] = true
+		}
+	}
+	return keep
+}
+
+func lineCounts(kind string) (int, int) {
+	switch kind {
+	case " ":
+		return 1, 1
+	case "-":
+		return 1, 0
+	case "+":
+		return 0, 1
+	default:
+		return 0, 0
+	}
 }
