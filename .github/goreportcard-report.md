@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (98.9%)
+**Grade: A+** (100.0%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 41 |
-| Issues | 4 |
+| Issues | 0 |
 
 ## Checks
 
@@ -13,23 +13,12 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 90% |
+| gocyclo | 100% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
 
-## Issues
-
-### gocyclo
-
-- `internal/updater/updater.go`
-  - Line 467: cyclomatic complexity 19 for function UpdateConfInDirMode
-- `internal/updater/update_test.go`
-  - Line 62: cyclomatic complexity 17 for function TestUpdateConfFile
-- `internal/updater/diff.go`
-  - Line 107: cyclomatic complexity 17 for function groupHunks
-- `internal/cmd/quiet_test.go`
-  - Line 158: cyclomatic complexity 16 for function TestQuietCoversEveryProgressPath
+No issues found. Nice work!
 
 ---
 
