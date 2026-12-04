@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (98.3%)
+**Grade: A+** (98.9%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 41 |
-| Issues | 6 |
+| Issues | 4 |
 
 ## Checks
 
@@ -13,7 +13,7 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 85% |
+| gocyclo | 90% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
@@ -22,8 +22,6 @@
 
 ### gocyclo
 
-- `internal/nginx/lexer.go`
-  - Line 125: cyclomatic complexity 23 for function (*Lexer).ReadRawBlock
 - `internal/updater/updater.go`
   - Line 467: cyclomatic complexity 19 for function UpdateConfInDirMode
 - `internal/updater/update_test.go`
@@ -32,8 +30,6 @@
   - Line 107: cyclomatic complexity 17 for function groupHunks
 - `internal/cmd/quiet_test.go`
   - Line 158: cyclomatic complexity 16 for function TestQuietCoversEveryProgressPath
-- `internal/nginx/printer.go`
-  - Line 116: cyclomatic complexity 24 for function longStringLines
 
 ---
 
