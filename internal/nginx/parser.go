@@ -137,59 +137,7 @@ func (p *Parser) parseStatement() (Node, error) {
 
 	switch p.tok.Type {
 	case TokenLBrace:
-		braceLine := p.tok.Line
-		p.lastLine = p.tok.Line
-		// OpenResty embedded script blocks (e.g. content_by_lua_block) hold
-		// arbitrary Lua that must not be parsed as nginx syntax. The lexer has
-		// already consumed the opening "{"; scan its body verbatim from the raw
-		// character stream, then realign p.tok to the token after the closing
-		// "}" via p.advance().
-		if isRawBlockName(name) {
-			raw, err := p.lex.ReadRawBlock(braceLine)
-			if err != nil {
-				return nil, err
-			}
-			p.lastLine = p.lex.line
-			p.advance()
-			blk := &RawBlock{Name: name, Args: args, Raw: raw}
-			// A comment on the same line as the closing "}" attaches to the
-			// close-brace line (rendered as `} # comment`).
-			blk.InlineComment = p.consumeInlineComment()
-			return blk, nil
-		}
-		p.advance()
-		// A comment on the same line as the opening "{" attaches to the
-		// open-brace line (rendered as `head { # comment`).
-		openComment := ""
-		if p.tok.Type == TokenComment && p.tok.Line == braceLine {
-			openComment = p.tok.Value
-			p.lastLine = p.tok.Line
-			p.advance()
-		}
-		p.depth++
-		if p.depth > MaxBlockDepth {
-			return nil, fmt.Errorf("line %d: block nesting too deep (max %d)", braceLine, MaxBlockDepth)
-		}
-		body, err := p.parseNodes(true, braceLine)
-		p.depth--
-		if err != nil {
-			return nil, err
-		}
-		if p.tok.Type != TokenRBrace {
-			return nil, fmt.Errorf("line %d: missing '}' for block %q opened", p.tok.Line, name)
-		}
-		closeLine := p.tok.Line
-		p.lastLine = p.tok.Line
-		p.advance()
-		blk := &Block{Name: name, Args: args, Body: body, OpenComment: openComment}
-		// A comment on the same line as the closing "}" attaches to the
-		// close-brace line (rendered as `} # comment`).
-		if p.tok.Type == TokenComment && p.tok.Line == closeLine {
-			blk.InlineComment = p.tok.Value
-			p.lastLine = p.tok.Line
-			p.advance()
-		}
-		return blk, nil
+		return p.parseBlock(name, args)
 
 	case TokenSemicolon:
 		p.lastLine = p.tok.Line
@@ -217,6 +165,62 @@ func (p *Parser) parseStatement() (Node, error) {
 	default:
 		return nil, fmt.Errorf("line %d: unexpected token %s", p.tok.Line, p.tok.Type)
 	}
+}
+
+func (p *Parser) parseBlock(name string, args []string) (Node, error) {
+	braceLine := p.tok.Line
+	p.lastLine = p.tok.Line
+	// OpenResty embedded script blocks (e.g. content_by_lua_block) hold
+	// arbitrary Lua that must not be parsed as nginx syntax. The lexer has
+	// already consumed the opening "{"; scan its body verbatim from the raw
+	// character stream, then realign p.tok to the token after the closing
+	// "}" via p.advance().
+	if isRawBlockName(name) {
+		raw, err := p.lex.ReadRawBlock(braceLine)
+		if err != nil {
+			return nil, err
+		}
+		p.lastLine = p.lex.line
+		p.advance()
+		blk := &RawBlock{Name: name, Args: args, Raw: raw}
+		// A comment on the same line as the closing "}" attaches to the
+		// close-brace line (rendered as `} # comment`).
+		blk.InlineComment = p.consumeInlineComment()
+		return blk, nil
+	}
+	p.advance()
+	// A comment on the same line as the opening "{" attaches to the
+	// open-brace line (rendered as `head { # comment`).
+	openComment := ""
+	if p.tok.Type == TokenComment && p.tok.Line == braceLine {
+		openComment = p.tok.Value
+		p.lastLine = p.tok.Line
+		p.advance()
+	}
+	p.depth++
+	if p.depth > MaxBlockDepth {
+		return nil, fmt.Errorf("line %d: block nesting too deep (max %d)", braceLine, MaxBlockDepth)
+	}
+	body, err := p.parseNodes(true, braceLine)
+	p.depth--
+	if err != nil {
+		return nil, err
+	}
+	if p.tok.Type != TokenRBrace {
+		return nil, fmt.Errorf("line %d: missing '}' for block %q opened", p.tok.Line, name)
+	}
+	closeLine := p.tok.Line
+	p.lastLine = p.tok.Line
+	p.advance()
+	blk := &Block{Name: name, Args: args, Body: body, OpenComment: openComment}
+	// A comment on the same line as the closing "}" attaches to the
+	// close-brace line (rendered as `} # comment`).
+	if p.tok.Type == TokenComment && p.tok.Line == closeLine {
+		blk.InlineComment = p.tok.Value
+		p.lastLine = p.tok.Line
+		p.advance()
+	}
+	return blk, nil
 }
 
 // isRawBlockName reports whether a block directive name denotes an OpenResty
