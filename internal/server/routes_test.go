@@ -9,13 +9,8 @@ import (
 	"testing"
 )
 
-func TestWebUIRoutes(t *testing.T) {
-	app := newApp(3, "\t", func(source string, indent int, char string) (string, error) {
-		if source != "events {}" || indent != 3 || char != "\t" {
-			t.Errorf("unexpected formatter input %q, %d, %q", source, indent, char)
-		}
-		return "events {\n}", nil
-	})
+func TestWebUIAssets(t *testing.T) {
+	app := newApp(3, "\t", nil)
 	for _, tc := range []struct{ path, contentType, body string }{
 		{"/", "text/html", PAGE_DOCUMENT},
 		{"/base.css", "text/css", string(CACHE_STYLESHEET)},
@@ -37,6 +32,15 @@ func TestWebUIRoutes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWebUIFormatsSubmittedCode(t *testing.T) {
+	app := newApp(3, "\t", func(source string, indent int, char string) (string, error) {
+		if source != "events {}" || indent != 3 || char != "\t" {
+			t.Errorf("unexpected formatter input %q, %d, %q", source, indent, char)
+		}
+		return "events {\n}", nil
+	})
 	req := httptest.NewRequest(http.MethodPost, "/format", strings.NewReader(url.Values{"code": {"events {}"}}.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := app.Test(req)
