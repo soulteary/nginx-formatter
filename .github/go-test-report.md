@@ -4,8 +4,8 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 126 |
-| Passed | 124 |
+| Total | 127 |
+| Passed | 125 |
 | Failed | 0 |
 | Skipped | 2 |
 | Coverage | 90.08% |
@@ -21,6 +21,6 @@
 | internal/define | no\_tests | 0 | 0 | N/A |
 | internal/formatter | pass | 2 | 0 | 83.33% |
 | internal/nginx | pass | 59 | 0 | 94.42% |
-| internal/server | pass | 5 | 0 | 95.00% |
+| internal/server | pass | 6 | 0 | 95.00% |
 | internal/updater | pass | 38 | 0 | 85.67% |
 | internal/version | no\_tests | 0 | 0 | N/A |
