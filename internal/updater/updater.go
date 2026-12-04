@@ -510,8 +510,6 @@ func UpdateConfInDirMode(rootDir string, outputDir string, indent int, indentCha
 			continue
 		}
 
-		hadBOM := nginx.HasBOM(string(buf))
-
 		modifiedData, err := fn(string(buf), indent, indentChar)
 		if err != nil {
 			fmt.Fprintf(notices, "Formatter Nginx Conf %s failed, can not format the file: %v\n", rel, err)
@@ -527,29 +525,9 @@ func UpdateConfInDirMode(rootDir string, outputDir string, indent int, indentCha
 			continue
 		}
 
-		if dir := filepath.Dir(rel); dir != "." {
-			if err := outRoot.MkdirAll(dir, 0750); err != nil {
-				fmt.Fprintf(Out, "Formatter Nginx Conf %s failed, can not prepare the save dir: %v\n", rel, err)
-				failed = append(failed, rel)
-				continue
-			}
-		}
-
-		if sameTree && modifiedData == string(buf) {
-			fmt.Fprintf(Out, "Formatter Nginx Conf %s Successed (already formatted)\n", rel)
-			continue
-		}
-
-		if err := writeRootFileAtomic(outRoot, rel, []byte(modifiedData)); err != nil {
-			fmt.Fprintf(Out, "Formatter Nginx Conf %s failed, can not save the file: %v\n", rel, err)
+		if !saveFormattedFile(outRoot, outputDir, rel, string(buf), modifiedData, sameTree) {
 			failed = append(failed, rel)
-			continue
 		}
-
-		if hadBOM {
-			reportBOM(rel, filepath.Join(outputDir, rel), sameTree)
-		}
-		fmt.Fprintf(Out, "Formatter Nginx Conf %s Successed\n", rel)
 	}
 
 	if len(failed) > 0 {
@@ -560,6 +538,31 @@ func UpdateConfInDirMode(rootDir string, outputDir string, indent int, indentCha
 		return ErrNeedsFormatting
 	}
 	return nil
+}
+
+func saveFormattedFile(outRoot *os.Root, outputDir, rel, original, modifiedData string, sameTree bool) bool {
+	if dir := filepath.Dir(rel); dir != "." {
+		if err := outRoot.MkdirAll(dir, 0750); err != nil {
+			fmt.Fprintf(Out, "Formatter Nginx Conf %s failed, can not prepare the save dir: %v\n", rel, err)
+			return false
+		}
+	}
+
+	if sameTree && modifiedData == original {
+		fmt.Fprintf(Out, "Formatter Nginx Conf %s Successed (already formatted)\n", rel)
+		return true
+	}
+
+	if err := writeRootFileAtomic(outRoot, rel, []byte(modifiedData)); err != nil {
+		fmt.Fprintf(Out, "Formatter Nginx Conf %s failed, can not save the file: %v\n", rel, err)
+		return false
+	}
+
+	if nginx.HasBOM(original) {
+		reportBOM(rel, filepath.Join(outputDir, rel), sameTree)
+	}
+	fmt.Fprintf(Out, "Formatter Nginx Conf %s Successed\n", rel)
+	return true
 }
 
 // reportUnformatted prints what ModeCheck and ModeDiff owe the caller: a bare

@@ -74,13 +74,7 @@ func TestUpdateConfFile(t *testing.T) {
 			t.Fatalf("update conf file: %v", err)
 		}
 
-		out, err := os.ReadFile(src)
-		if err != nil {
-			t.Fatalf("read output: %v", err)
-		}
-		if string(out) != expected {
-			t.Errorf("unexpected output.\n got: %q\nwant: %q", string(out), expected)
-		}
+		assertConfFile(t, src, expected)
 	})
 
 	t.Run("output is an existing directory", func(t *testing.T) {
@@ -95,13 +89,7 @@ func TestUpdateConfFile(t *testing.T) {
 			t.Fatalf("update conf file: %v", err)
 		}
 
-		out, err := os.ReadFile(filepath.Join(dst, "site.conf"))
-		if err != nil {
-			t.Fatalf("read output: %v", err)
-		}
-		if string(out) != expected {
-			t.Errorf("unexpected output.\n got: %q\nwant: %q", string(out), expected)
-		}
+		assertConfFile(t, filepath.Join(dst, "site.conf"), expected)
 	})
 
 	t.Run("output is a file path with missing parent dir", func(t *testing.T) {
@@ -116,13 +104,7 @@ func TestUpdateConfFile(t *testing.T) {
 			t.Fatalf("update conf file: %v", err)
 		}
 
-		out, err := os.ReadFile(target)
-		if err != nil {
-			t.Fatalf("read output: %v", err)
-		}
-		if string(out) != expected {
-			t.Errorf("unexpected output.\n got: %q\nwant: %q", string(out), expected)
-		}
+		assertConfFile(t, target, expected)
 	})
 
 	t.Run("non conf suffix is formatted", func(t *testing.T) {
@@ -136,12 +118,17 @@ func TestUpdateConfFile(t *testing.T) {
 			t.Fatalf("update conf file: %v", err)
 		}
 
-		out, err := os.ReadFile(src)
-		if err != nil {
-			t.Fatalf("read output: %v", err)
-		}
-		if string(out) != expected {
-			t.Errorf("unexpected output.\n got: %q\nwant: %q", string(out), expected)
-		}
+		assertConfFile(t, src, expected)
 	})
+}
+
+func assertConfFile(t *testing.T, path, expected string) {
+	t.Helper()
+	out, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read output: %v", err)
+	}
+	if string(out) != expected {
+		t.Errorf("unexpected output.\n got: %q\nwant: %q", string(out), expected)
+	}
 }
