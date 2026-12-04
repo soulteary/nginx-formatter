@@ -157,3 +157,57 @@ func TestUnchangedFileIsNotRewritten(t *testing.T) {
 		t.Errorf("mtime moved on an unchanged file: %v -> %v", first.ModTime(), second.ModTime())
 	}
 }
+
+func TestDirectoryWriterContinuesAfterOutputConflicts(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(src, "blocked"), 0750); err != nil {
+		t.Fatal(err)
+	}
+	const input = "a {\nb;\n}\n"
+	mustWrite(t, filepath.Join(src, "blocked", "nested.conf"), input)
+	mustWrite(t, filepath.Join(src, "occupied.conf"), input)
+	mustWrite(t, filepath.Join(src, "zz-good.conf"), input)
+	mustWrite(t, filepath.Join(out, "blocked"), "existing file")
+	if err := os.Mkdir(filepath.Join(out, "occupied.conf"), 0750); err != nil {
+		t.Fatal(err)
+	}
+
+	err := updater.UpdateConfInDir(src, out, 2, " ", formatter.Formatter)
+	if err == nil || !strings.Contains(err.Error(), "2 of 3") || !strings.Contains(err.Error(), "occupied.conf") {
+		t.Fatalf("expected both output conflicts, got %v", err)
+	}
+	if got := mustRead(t, filepath.Join(out, "blocked")); got != "existing file" {
+		t.Fatalf("blocked output was changed to %q", got)
+	}
+	if got := mustRead(t, filepath.Join(out, "zz-good.conf")); got != "a {\n  b;\n}\n" {
+		t.Fatalf("good file was not formatted: %q", got)
+	}
+}
+
+func TestFormatReportsInvalidOutputPaths(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "input.conf")
+	mustWrite(t, src, "a {\nb;\n}\n")
+	blocked := filepath.Join(dir, "blocked")
+	mustWrite(t, blocked, "original")
+	if err := updater.UpdateConfInDir(dir, blocked, 2, " ", formatter.Formatter); err == nil {
+		t.Fatal("accepted a regular file as directory-mode output")
+	}
+	if err := updater.UpdateConfFile(src, filepath.Join(blocked, "nested.conf"), 2, " ", formatter.Formatter); err == nil {
+		t.Fatal("accepted a regular file as the output parent")
+	}
+	if got := mustRead(t, blocked); got != "original" {
+		t.Errorf("existing file was changed to %q", got)
+	}
+
+	output := t.TempDir()
+	if err := os.Mkdir(filepath.Join(output, "input.conf"), 0750); err != nil {
+		t.Fatal(err)
+	}
+	if err := updater.UpdateConfFile(src, output, 2, " ", formatter.Formatter); err == nil {
+		t.Fatal("accepted a directory in place of the output file")
+	}
+	if got := mustRead(t, src); got != "a {\nb;\n}\n" {
+		t.Errorf("failed copy changed the source to %q", got)
+	}
+}

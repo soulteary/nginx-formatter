@@ -15,6 +15,10 @@ const MaxBodyBytes = 1 << 20 // 1 MiB
 // Launch starts the WebUI on host:port. host may be empty, in which case the
 // listener binds every interface.
 func Launch(host string, port int, indent int, char string, fn func(s string, indent int, char string) (string, error)) error {
+	return newApp(indent, char, fn).Listen(net.JoinHostPort(host, strconv.Itoa(port)), fiber.ListenConfig{DisableStartupMessage: true})
+}
+
+func newApp(indent int, char string, fn func(s string, indent int, char string) (string, error)) *fiber.App {
 	app := fiber.New(fiber.Config{BodyLimit: MaxBodyBytes})
 
 	// GET / always serves the pristine document. The formatted result is
@@ -41,5 +45,5 @@ func Launch(host string, port int, indent int, char string, fn func(s string, in
 		return c.Send(CACHE_SCRIPT)
 	})
 
-	return app.Listen(net.JoinHostPort(host, strconv.Itoa(port)), fiber.ListenConfig{DisableStartupMessage: true})
+	return app
 }
