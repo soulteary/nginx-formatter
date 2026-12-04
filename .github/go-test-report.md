@@ -4,11 +4,11 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 118 |
-| Passed | 116 |
+| Total | 126 |
+| Passed | 124 |
 | Failed | 0 |
 | Skipped | 2 |
-| Coverage | 83.83% |
+| Coverage | 90.08% |
 | Threshold | 0.00% |
 
 ### Packages
@@ -17,10 +17,10 @@
 | --- | --- | --- | --- | --- |
 | . | no\_tests | 0 | 0 | 0.00% |
 | internal/checker | pass | 1 | 0 | 40.00% |
-| internal/cmd | pass | 17 | 0 | 75.27% |
+| internal/cmd | pass | 21 | 0 | 89.56% |
 | internal/define | no\_tests | 0 | 0 | N/A |
 | internal/formatter | pass | 2 | 0 | 83.33% |
-| internal/nginx | pass | 58 | 0 | 92.33% |
-| internal/server | pass | 4 | 0 | 26.32% |
-| internal/updater | pass | 36 | 0 | 81.71% |
+| internal/nginx | pass | 59 | 0 | 94.42% |
+| internal/server | pass | 5 | 0 | 95.00% |
+| internal/updater | pass | 38 | 0 | 85.67% |
 | internal/version | no\_tests | 0 | 0 | N/A |

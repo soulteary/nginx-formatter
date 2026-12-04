@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (100.0%)
+**Grade: A+** (99.7%)
 
 | Metric | Value |
 | ------ | ----- |
-| Files | 41 |
-| Issues | 0 |
+| Files | 44 |
+| Issues | 1 |
 
 ## Checks
 
@@ -13,12 +13,17 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 100% |
+| gocyclo | 97% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
 
-No issues found. Nice work!
+## Issues
+
+### gocyclo
+
+- `internal/server/routes_test.go`
+  - Line 12: cyclomatic complexity 16 for function TestWebUIRoutes
 
 ---
 
