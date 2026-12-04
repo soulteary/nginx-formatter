@@ -117,64 +117,64 @@ func longStringLines(body string) []bool {
 	lines := strings.Split(body, "\n")
 	inside := make([]bool, len(lines))
 	level := -1 // -1 when not inside a long bracket, else its "=" count
-
-	openLevel := func(r []rune, j int) (int, int, bool) {
-		k, cnt := j+1, 0
-		for k < len(r) && r[k] == '=' {
-			cnt++
-			k++
-		}
-		if k < len(r) && r[k] == '[' {
-			return cnt, k, true
-		}
-		return 0, j, false
-	}
-
 	for i, line := range lines {
 		inside[i] = level >= 0
-		r := []rune(line)
-		for j := 0; j < len(r); j++ {
-			if level >= 0 {
-				if r[j] == ']' {
-					k, cnt := j+1, 0
-					for k < len(r) && r[k] == '=' {
-						cnt++
-						k++
-					}
-					if cnt == level && k < len(r) && r[k] == ']' {
-						level, j = -1, k
-					}
+		level = luaBracketLevelAtLineEnd([]rune(line), level)
+	}
+	return inside
+}
+
+func luaBracketLevelAtLineEnd(line []rune, level int) int {
+	for j := 0; j < len(line); j++ {
+		if level >= 0 {
+			if line[j] == ']' {
+				if count, end, ok := luaBracketTail(line, j, ']'); ok && count == level {
+					level, j = -1, end
 				}
+			}
+			continue
+		}
+		switch line[j] {
+		case '\'', '"':
+			j = luaQuoteEnd(line, j)
+		case '-':
+			if j+1 >= len(line) || line[j+1] != '-' {
 				continue
 			}
-			switch r[j] {
-			case '\'', '"':
-				quote := r[j]
-				j++
-				for j < len(r) && r[j] != quote {
-					if r[j] == '\\' {
-						j++
-					}
-					j++
-				}
-			case '-':
-				if j+1 >= len(r) || r[j+1] != '-' {
-					continue
-				}
-				// A Lua comment: "--[[ ... ]]" spans lines, "-- ..." does not.
-				if lv, end, ok := openLevel(r, j+2); ok {
-					level, j = lv, end
-					continue
-				}
-				j = len(r)
-			case '[':
-				if lv, end, ok := openLevel(r, j); ok {
-					level, j = lv, end
-				}
+			// A Lua comment: "--[[ ... ]]" spans lines, "-- ..." does not.
+			if count, end, ok := luaBracketTail(line, j+2, '['); ok {
+				level, j = count, end
+				continue
+			}
+			return level
+		case '[':
+			if count, end, ok := luaBracketTail(line, j, '['); ok {
+				level, j = count, end
 			}
 		}
 	}
-	return inside
+	return level
+}
+
+func luaBracketTail(line []rune, start int, bracket rune) (count, end int, ok bool) {
+	end = start + 1
+	for end < len(line) && line[end] == '=' {
+		count++
+		end++
+	}
+	return count, end, end < len(line) && line[end] == bracket
+}
+
+func luaQuoteEnd(line []rune, start int) int {
+	quote := line[start]
+	end := start + 1
+	for end < len(line) && line[end] != quote {
+		if line[end] == '\\' {
+			end++
+		}
+		end++
+	}
+	return end
 }
 
 // reindentRawLines normalizes the verbatim body of a raw block. It strips the

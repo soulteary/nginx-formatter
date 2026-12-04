@@ -131,52 +131,23 @@ func (l *Lexer) ReadRawBlock(openLine int) (string, error) {
 			return "", fmt.Errorf("line %d: unterminated raw block, missing '}'", openLine)
 		}
 		if c == '"' || c == '\'' {
-			quote := l.next()
-			sb = append(sb, quote)
-			for {
-				d := l.peek()
-				if d == 0 {
-					return "", fmt.Errorf("line %d: unterminated raw block, missing '}'", openLine)
-				}
-				if d == '\\' {
-					sb = append(sb, l.next()) // backslash
-					if l.peek() != 0 {
-						sb = append(sb, l.next()) // escaped char, kept verbatim
-					}
-					continue
-				}
-				sb = append(sb, l.next())
-				if d == quote {
-					break
-				}
+			if err := l.skipRawQuote(&sb, openLine); err != nil {
+				return "", err
 			}
 			continue
 		}
 		// Lua comments: "--[[ ... ]]" long comment or "-- ..." line comment.
 		if c == '-' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '-' {
-			sb = append(sb, l.next()) // first '-'
-			sb = append(sb, l.next()) // second '-'
-			if level, ok := l.longBracketLevel(); ok {
-				if err := l.skipLongBracket(&sb, level, openLine); err != nil {
-					return "", err
-				}
-				continue
-			}
-			// Plain line comment: skip to end of line (keep the newline).
-			for l.peek() != 0 && l.peek() != '\n' {
-				sb = append(sb, l.next())
+			if err := l.skipRawComment(&sb, openLine); err != nil {
+				return "", err
 			}
 			continue
 		}
 		// Lua long string: "[[ ... ]]" or "[=*[ ... ]=*]".
-		if c == '[' {
-			if level, ok := l.longBracketLevel(); ok {
-				if err := l.skipLongBracket(&sb, level, openLine); err != nil {
-					return "", err
-				}
-				continue
+		if level, ok := l.longBracketLevel(); ok {
+			if err := l.skipLongBracket(&sb, level, openLine); err != nil {
+				return "", err
 			}
-			sb = append(sb, l.next())
 			continue
 		}
 		if c == '{' {
@@ -195,6 +166,39 @@ func (l *Lexer) ReadRawBlock(openLine int) (string, error) {
 		}
 		sb = append(sb, l.next())
 	}
+}
+
+func (l *Lexer) skipRawQuote(sb *[]rune, openLine int) error {
+	quote := l.next()
+	*sb = append(*sb, quote)
+	for {
+		c := l.peek()
+		if c == 0 {
+			return fmt.Errorf("line %d: unterminated raw block, missing '}'", openLine)
+		}
+		*sb = append(*sb, l.next())
+		if c == '\\' {
+			if l.peek() != 0 {
+				*sb = append(*sb, l.next()) // Keep the escaped character verbatim.
+			}
+			continue
+		}
+		if c == quote {
+			return nil
+		}
+	}
+}
+
+func (l *Lexer) skipRawComment(sb *[]rune, openLine int) error {
+	*sb = append(*sb, l.next(), l.next()) // Consume the two hyphens.
+	if level, ok := l.longBracketLevel(); ok {
+		return l.skipLongBracket(sb, level, openLine)
+	}
+	// Leave the newline for the block scanner to consume.
+	for l.peek() != 0 && l.peek() != '\n' {
+		*sb = append(*sb, l.next())
+	}
+	return nil
 }
 
 // longBracketLevel reports whether the lexer is positioned at the start of a
